@@ -133,7 +133,7 @@ async def main(a):
 
     def log(name, runs): raw_log.append({"point": name, "runs": runs})
 
-    print("\n=== baseline: short / 128 / c1 ===")
+    print("\n baseline: short / 128 / c1 ")
     p = start_llama(a.model_q4, ["-ngl","99","-fa","on","-np","1"])
     try:
         rss_log["Q4_K_M short"] = rss_mb(p.pid)
@@ -141,7 +141,7 @@ async def main(a):
         rows.append(summarize("baseline","short_in/128_out/c1", runs, 1)); log("baseline", runs)
         print(f"  RSS short: {rss_log['Q4_K_M short']:.0f} MB")
 
-        print("\n=== long_in: cold vs warm cache ===")
+        print("\n long_in: cold vs warm cache ")
         runs_long = [await llama_req(client, LONG_PROMPT, 128, 1) for _ in range(REPEATS)]
         rows.append(summarize("long_cold","long_in/128_out/c1/1st (cold)", [runs_long[0]], 1))
         rows.append(summarize("long_warm","long_in/128_out/c1/2-3 (warm)", runs_long[1:], 1))
@@ -150,7 +150,7 @@ async def main(a):
         print(f"  RSS long: {rss_log['Q4_K_M long']:.0f} MB")
     finally: stop(p)
 
-    print("\n=== gen512 ===")
+    print("\n gen512 ")
     p = start_llama(a.model_q4, ["-ngl","99","-fa","on","-np","1"])
     try:
         runs = [await llama_req(client, SHORT_PROMPT, 512, 1) for _ in range(REPEATS)]
@@ -158,21 +158,21 @@ async def main(a):
     finally: stop(p)
 
     for c in [2,3]:
-        print(f"\n=== concurrency c={c} ===")
+        print(f"\n concurrency c={c} ")
         p = start_llama(a.model_q4, ["-ngl","99","-fa","on","-np",str(c)])
         try:
             runs = [await llama_req(client, SHORT_PROMPT, 128, c) for _ in range(REPEATS)]
             rows.append(summarize(f"conc{c}", f"short_in/128_out/c{c}", runs, c)); log(f"conc{c}", runs)
         finally: stop(p)
 
-    print("\n=== CPU-only (-ngl 0) ===")
+    print("\n CPU-only (-ngl 0) ")
     p = start_llama(a.model_q4, ["-ngl","0","-fa","on","-np","1"])
     try:
         runs = [await llama_req(client, SHORT_PROMPT, 128, 1) for _ in range(REPEATS)]
         rows.append(summarize("cpu_only","short_in/128_out/c1/-ngl 0", runs, 1)); log("cpu_only", runs)
     finally: stop(p)
 
-    print("\n=== KV q8_0 ===")
+    print("\n KV q8_0 ")
     p = start_llama(a.model_q4, ["-ngl","99","-fa","on","-ctk","q8_0","-ctv","q8_0","-np","1"])
     try:
         runs = [await llama_req(client, SHORT_PROMPT, 128, 1) for _ in range(REPEATS)]
@@ -184,7 +184,7 @@ async def main(a):
     finally: stop(p)
 
     if a.model_q8 and Path(a.model_q8).exists():
-        print("\n=== Q8_0 weights (bonus) ===")
+        print("\n Q8_0 weights (bonus) ")
         p = start_llama(a.model_q8, ["-ngl","99","-fa","on","-np","1"])
         try:
             rss_log["Q8_0 weights short"] = rss_mb(p.pid)
@@ -193,7 +193,7 @@ async def main(a):
             print(f"  RSS Q8_0 weights: {rss_log['Q8_0 weights short']:.0f} MB")
         finally: stop(p)
 
-    print("\n=== Ollama baseline ===")
+    print("\n Ollama baseline ")
     env = os.environ.copy(); env["OLLAMA_NUM_PARALLEL"] = "1"
     op = subprocess.Popen(["ollama","serve"], env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     try:
@@ -215,7 +215,7 @@ async def main(a):
     df.to_csv(out/"median_table.csv", index=False)
     (out/"raw.jsonl").write_text("\n".join(json.dumps(r, default=str) for r in raw_log))
     (out/"rss.json").write_text(json.dumps(rss_log, indent=2, default=str))
-    print("\n=== ИТОГОВАЯ ТАБЛИЦА (медианы) ===")
+    print("\n ИТОГОВАЯ ТАБЛИЦА (медианы) ")
     cols = ["point","condition","ttft_s_median","tpot_ms_median","wall_s_median","tps_median"]
     print(df[[c for c in cols if c in df.columns]].to_string(index=False))
     print(f"\nСохранено в {out}/")
