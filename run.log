@@ -1,0 +1,44 @@
+
+=== baseline: short / 128 / c1 ===
+  $ llama-server -m /Users/max/.cache/huggingface/hub/models--DevQuasar-7--qingy2024.Qwen2.5-4B-GGUF/snapshots/3d1708c8cfc17d32b3a6c720495439ea5d47767c/qingy2024.Qwen2.5-4B.Q4_K_M.gguf --host 127.0.0.1 --port 8080 -c 8192 --metrics -ngl 99 -fa on -np 1
+  RSS short: 2990 MB
+
+=== long_in: cold vs warm cache ===
+  RSS long: 3006 MB
+
+=== gen512 ===
+  $ llama-server -m /Users/max/.cache/huggingface/hub/models--DevQuasar-7--qingy2024.Qwen2.5-4B-GGUF/snapshots/3d1708c8cfc17d32b3a6c720495439ea5d47767c/qingy2024.Qwen2.5-4B.Q4_K_M.gguf --host 127.0.0.1 --port 8080 -c 8192 --metrics -ngl 99 -fa on -np 1
+
+=== concurrency c=2 ===
+  $ llama-server -m /Users/max/.cache/huggingface/hub/models--DevQuasar-7--qingy2024.Qwen2.5-4B-GGUF/snapshots/3d1708c8cfc17d32b3a6c720495439ea5d47767c/qingy2024.Qwen2.5-4B.Q4_K_M.gguf --host 127.0.0.1 --port 8080 -c 8192 --metrics -ngl 99 -fa on -np 2
+
+=== concurrency c=3 ===
+  $ llama-server -m /Users/max/.cache/huggingface/hub/models--DevQuasar-7--qingy2024.Qwen2.5-4B-GGUF/snapshots/3d1708c8cfc17d32b3a6c720495439ea5d47767c/qingy2024.Qwen2.5-4B.Q4_K_M.gguf --host 127.0.0.1 --port 8080 -c 8192 --metrics -ngl 99 -fa on -np 3
+
+=== CPU-only (-ngl 0) ===
+  $ llama-server -m /Users/max/.cache/huggingface/hub/models--DevQuasar-7--qingy2024.Qwen2.5-4B-GGUF/snapshots/3d1708c8cfc17d32b3a6c720495439ea5d47767c/qingy2024.Qwen2.5-4B.Q4_K_M.gguf --host 127.0.0.1 --port 8080 -c 8192 --metrics -ngl 0 -fa on -np 1
+
+=== KV q8_0 ===
+  $ llama-server -m /Users/max/.cache/huggingface/hub/models--DevQuasar-7--qingy2024.Qwen2.5-4B-GGUF/snapshots/3d1708c8cfc17d32b3a6c720495439ea5d47767c/qingy2024.Qwen2.5-4B.Q4_K_M.gguf --host 127.0.0.1 --port 8080 -c 8192 --metrics -ngl 99 -fa on -ctk q8_0 -ctv q8_0 -np 1
+  RSS KV q8_0: short=2805, long=2820 MB
+
+=== Q8_0 weights (bonus) ===
+  $ llama-server -m /Users/max/.cache/huggingface/hub/models--DevQuasar-7--qingy2024.Qwen2.5-4B-GGUF/snapshots/3d1708c8cfc17d32b3a6c720495439ea5d47767c/qingy2024.Qwen2.5-4B.Q8_0.gguf --host 127.0.0.1 --port 8080 -c 8192 --metrics -ngl 99 -fa on -np 1
+  RSS Q8_0 weights: 4685 MB
+
+=== Ollama baseline ===
+
+=== ИТОГОВАЯ ТАБЛИЦА (медианы) ===
+      point                        condition  ttft_s_median  tpot_ms_median  wall_s_median  tps_median
+   baseline              short_in/128_out/c1       0.032038       27.846250       3.596358   35.911478
+  long_cold    long_in/128_out/c1/1st (cold)       6.352465       29.778500       9.330315   33.581275
+  long_warm    long_in/128_out/c1/2-3 (warm)       0.031793       28.716275       2.903420   34.826370
+     gen512              short_in/512_out/c1       0.033755       27.891844      14.420269   35.852775
+      conc2              short_in/128_out/c2       0.042209       40.118344       5.177357   24.926253
+      conc3              short_in/128_out/c3       0.071976       41.231664       5.326297   24.253205
+   cpu_only       short_in/128_out/c1/-ngl 0       0.049314       47.867820       6.531343   20.890861
+      kv_q8      short_in/128_out/c1/KV q8_0       0.031044       28.195641       3.791255   35.466476
+       w_q8 short_in/128_out/c1/weights Q8_0       0.046147       43.136289       5.568142   23.182337
+ollama_base       short_in/128_out/c1/Ollama       0.034232       27.816352       3.690821   35.950078
+
+Сохранено в results/
